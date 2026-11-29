@@ -1,6 +1,6 @@
 # Mel Reads
 
-> Design principles: see [DESIGN.md](DESIGN.md). Every change Mel can see must follow them.
+> Principles: [DESIGN.md](DESIGN.md) (look and feel) and [LEARNING.md](LEARNING.md) (how she learns). Every change must follow both.
 
 A short daily reading game for Mel (age 6), with Sparkle the unicorn. Plain HTML and JavaScript, installed on the phone as a home-screen app. No build step.
 
