@@ -440,31 +440,39 @@ function isLate() { const [hh, mm] = state.settings.reminder.split(':').map(Numb
 const STICKERS = ['🦄', '⭐', '🌈', '🍓', '💖', '🌙', '🎀'];
 function stickerWeek() {
   const t = today(); const [y, m, d] = t.split('-').map(Number); const mon = addDays(t, -((new Date(y, m - 1, d).getDay() + 6) % 7));
-  return `<div class="stickers">${[...Array(7)].map((_, k) => { const dd = addDays(mon, k); const on = day(dd).met; return `<div><button class="sticker ${on ? 'on' : ''} ${dd === t ? 'today' : ''}" data-act="sticker" data-arg="${k}" aria-label="${'MTWTFSS'[k]} sticker">${on ? STICKERS[k] : ''}</button><div class="tiny">${'MTWTFSS'[k]}</div></div>`; }).join('')}</div>`;
+  return `<div class="stickers">${[...Array(7)].map((_, k) => { const dd = addDays(mon, k); const on = day(dd).met; const cnt = !!(mathState().days[dd] || {}).n; return `<div><button class="sticker ${on ? 'on' : ''} ${cnt ? 'counted' : ''} ${dd === t ? 'today' : ''}" data-act="sticker" data-arg="${k}" aria-label="${'MTWTFSS'[k]} sticker">${on ? STICKERS[k] : ''}</button><div class="tiny">${'MTWTFSS'[k]}</div></div>`; }).join('')}</div>`;
 }
 function vHome() {
-  const t = today(); const met = day(t).met; const night = isLate(); const p = state.promise;
+  const t = today(); const read = day(t).met; const counted = mathDoneToday(); const both = read && counted; const night = isLate(); const p = state.promise;
   let line, mood, css = 'float-sp';
-  if (met) { line = LINES.asleep; mood = 'sleepy'; }
-  else if (p && p.day !== t) { const tr = TRICKS[p.trick % TRICKS.length]; line = tr.did; mood = 'cheer'; css = tr.css; }
+  if (both) { line = LINES.asleep; mood = 'sleepy'; }
+  else if (p && p.day !== t && !read && !counted) { const tr = TRICKS[p.trick % TRICKS.length]; line = tr.did; mood = 'cheer'; css = tr.css; }
+  else if (read) { line = LINES.countNext; mood = 'happy'; }
+  else if (counted) { line = LINES.readNext; mood = 'happy'; }
   else { line = night ? LINES.hungryNight : LINES.hungry[new Date().getDate() % LINES.hungry.length]; mood = night ? 'sleepy' : 'happy'; }
   spLine = [line.replace('Mel', state.name)];
   const hasGame = Object.values(state.words).some(x => x.s >= 1);
   const book = BOOKS.filter(bookUnlocked).length;
-  return `<section class="screen ${night || met ? 'night' : ''}">
+  // Reading and counting are equal halves of the day: same size, each glows until done.
+  const tile = (kind, done, icon, label, cls) => done && kind === 'daily'
+    ? `<div class="btn play-tile done ${cls}" aria-label="${label} done"><span class="pt-ic">${icon}</span>${label}<span class="pt-ok">✓</span></div>`
+    : `<button class="btn play-tile ${cls} ${done ? 'done' : cls === 'sky' ? 'glow-sky' : 'glow'}" data-act="start" data-arg="${kind}"><span class="pt-ic">${icon}</span>${done ? 'Again' : label}${done ? '<span class="pt-ok">✓</span>' : ''}</button>`;
+  return `<section class="screen ${night || both ? 'night' : ''}">
     ${topBar()}
     <div class="hero-sp">
       ${sparkle(240, mood, css)}
       <div class="say-bubble big">${esc(spLine[0])}</div>
       ${wornSet() ? `<div class="sp-title">${wornSet().icon} ${wornSet().title}</div>` : ''}
     </div>
-    ${!met ? `<button class="btn glow" style="min-height:84px;font-size:28px" data-act="start" data-arg="daily">Let's read! ✨</button>`
-      : `<div class="more-grid">
+    <div class="play-grid">
+      ${tile('daily', read, '📖', "Let's read!", '')}
+      ${tile('math', counted, '🔢', "Let's count!", 'sky')}
+    </div>
+    ${read ? `<div class="more-grid">
           ${book ? `<button class="btn soft" data-act="nav" data-arg="books">📚 Books</button>` : ''}
           ${hasGame ? `<button class="btn soft" data-act="start" data-arg="game">🎈 Balloons</button>` : ''}
           <button class="btn soft" data-act="nav" data-arg="wardrobe">🦄 Dress up</button>
-        </div>`}
-    <button class="btn sky ${met && !mathDoneToday() ? 'glow-sky' : ''}" data-act="start" data-arg="math">${mathDoneToday() ? 'Count again 🔢 ✓' : "Let's count! 🔢"}</button>
+        </div>` : ''}
     ${stickerWeek()}
     ${nav('home')}
   </section>`;

@@ -267,6 +267,12 @@ body.talking .sp svg{animation:nod 1.2s ease-in-out infinite} @keyframes nod{50%
 .topbar{gap:8px} .gear{width:44px;height:44px;position:relative;overflow:hidden}
 .adventure{gap:14px} .steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .step4{display:flex;flex-direction:column;align-items:center;gap:2px;background:#FFF4FA;border-radius:16px;padding:8px 2px;font-size:12px;color:var(--muted)} .step4 span{font-size:26px} .step4.done{background:#E3F9EF}
+.play-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.play-tile{flex-direction:column;gap:4px;min-height:132px;font-size:22px;padding:10px 8px;line-height:1.1}
+.play-tile .pt-ic{font-size:44px;line-height:1}
+.play-tile.done{opacity:.9;filter:saturate(.75)} .play-tile .pt-ok{position:absolute;top:8px;right:12px;font-size:22px}
+div.play-tile.done{cursor:default}
+.sticker{position:relative} .sticker.counted::before{content:'⭐';position:absolute;right:-6px;bottom:-6px;font-size:16px}
 .more-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px} .more-grid .btn{font-size:16px;min-height:56px;padding:0 8px}
 .garden-chip{width:100%;box-sizing:border-box} .mini-garden{display:flex;margin:-4px 0;flex-shrink:0;max-width:150px;overflow:hidden} .mini-garden svg{margin-right:-12px}
 .nav.four{grid-template-columns:repeat(4,minmax(0,1fr))} .nav-ic{font-size:22px;line-height:1}
