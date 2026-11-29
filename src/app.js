@@ -154,6 +154,7 @@ const SECTION = {
   game: { title: 'Balloon game', icon: '🎈', line: () => LINES.game },
   story: { title: 'Read to Sparkle', icon: '📖', line: () => LINES.story },
   math: { title: 'Count with Sparkle', icon: '🔢', line: () => MATH_LINES.section },
+  mcheck: { title: 'Show Sparkle what you know', icon: '🔢', line: () => MATH_LINES.check.intro },
 };
 
 /* ================= SPARKLE ON SCREEN ================= */
@@ -250,6 +251,7 @@ function buildSession(kind) {
   if (kind.startsWith('book:')) { pushBook(items, BOOKS.find(x => x.id === kind.slice(5))); return items; }
   if (kind === 'daily') return buildDaily();
   if (kind === 'math') return buildMath();
+  if (kind === 'mcheck') return buildCheck();
   const planted = Object.entries(state.words);
   const due = planted.filter(([, x]) => x.s < 3 && x.last !== t).sort((a, b) => a[1].s - b[1].s || (b[1].miss || 0) - (a[1].miss || 0) || Math.random() - 0.5).map(e => e[0]);
   const reviews = shuffle(planted.filter(([, x]) => x.s >= 3 && x.last !== t && (!x.last || diffDays(x.last, t) >= 5)).map(e => e[0]));
@@ -279,6 +281,7 @@ let greeted = false, nightDismissed = null;
 function go(view, extra = {}) { stopVoice(); S = Object.assign({ view }, extra); render(); window.scrollTo(0, 0); afterEnter(); }
 function startSession(kind) {
   unlockAudio();
+  if (kind === 'math' && checkNeeded()) kind = 'mcheck';
   let items = [];
   try { items = buildSession(kind); } catch (e) { console.error('session build failed', e); }
   if (!items.length) { go('home'); return; }
@@ -387,6 +390,7 @@ function nextItem() {
 }
 function endSession() {
   if (S.kind === 'math') return mathEnd();
+  if (S.kind === 'mcheck') return checkEnd();
   const t = today(); const d = Object.assign({ sessions: 0, met: false, minutes: 0 }, state.days[t]);
   const wasMet = d.met; d.sessions++; d.minutes = Math.round((d.minutes + (Date.now() - S.started) / 60000) * 10) / 10;
   let newShield = false;
@@ -440,33 +444,34 @@ function isLate() { const [hh, mm] = state.settings.reminder.split(':').map(Numb
 const STICKERS = ['🦄', '⭐', '🌈', '🍓', '💖', '🌙', '🎀'];
 function stickerWeek() {
   const t = today(); const [y, m, d] = t.split('-').map(Number); const mon = addDays(t, -((new Date(y, m - 1, d).getDay() + 6) % 7));
-  return `<div class="stickers">${[...Array(7)].map((_, k) => { const dd = addDays(mon, k); const on = day(dd).met; return `<div><button class="sticker ${on ? 'on' : ''} ${dd === t ? 'today' : ''}" data-act="sticker" data-arg="${k}" aria-label="${'MTWTFSS'[k]} sticker">${on ? STICKERS[k] : ''}</button><div class="tiny">${'MTWTFSS'[k]}</div></div>`; }).join('')}</div>`;
+  return `<div class="stickers">${[...Array(7)].map((_, k) => { const dd = addDays(mon, k); const on = day(dd).met; const cnt = !!(mathState().days[dd] || {}).n; return `<div><button class="sticker ${on ? 'on' : ''} ${cnt ? 'counted' : ''} ${dd === t ? 'today' : ''}" data-act="sticker" data-arg="${k}" aria-label="${'MTWTFSS'[k]} sticker">${on ? STICKERS[k] : ''}</button><div class="tiny">${'MTWTFSS'[k]}</div></div>`; }).join('')}</div>`;
 }
 function vHome() {
-  const t = today(); const met = day(t).met; const night = isLate(); const p = state.promise;
+  const t = today(); const read = day(t).met; const counted = mathDoneToday(); const both = read && counted; const night = isLate(); const p = state.promise;
   let line, mood, css = 'float-sp';
-  if (met) { line = LINES.asleep; mood = 'sleepy'; }
-  else if (p && p.day !== t) { const tr = TRICKS[p.trick % TRICKS.length]; line = tr.did; mood = 'cheer'; css = tr.css; }
+  if (both) { line = LINES.asleep; mood = 'sleepy'; }
+  else if (p && p.day !== t && !read && !counted) { const tr = TRICKS[p.trick % TRICKS.length]; line = tr.did; mood = 'cheer'; css = tr.css; }
+  else if (read) { line = LINES.countNext; mood = 'happy'; }
+  else if (counted) { line = LINES.readNext; mood = 'happy'; }
   else { line = night ? LINES.hungryNight : LINES.hungry[new Date().getDate() % LINES.hungry.length]; mood = night ? 'sleepy' : 'happy'; }
   spLine = [line.replace('Mel', state.name)];
-  const hasGame = Object.values(state.words).some(x => x.s >= 1);
-  const book = BOOKS.filter(bookUnlocked).length;
-  return `<section class="screen ${night || met ? 'night' : ''}">
+  // Just two things to do, nothing to wander off to (Alberto, 2026-11-29: focus over roaming).
+  // Reading and counting are equal halves of the day: same size, each glows until done.
+  const tile = (kind, done, icon, label, cls) => done && kind === 'daily'
+    ? `<div class="btn play-tile done ${cls}" aria-label="${label} done"><span class="pt-ic">${icon}</span>${label}<span class="pt-ok">✓</span></div>`
+    : `<button class="btn play-tile ${cls} ${done ? 'done' : cls === 'sky' ? 'glow-sky' : 'glow'}" data-act="start" data-arg="${kind}"><span class="pt-ic">${icon}</span>${done ? 'Again' : label}${done ? '<span class="pt-ok">✓</span>' : ''}</button>`;
+  return `<section class="screen ${night || both ? 'night' : ''}">
     ${topBar()}
     <div class="hero-sp">
       ${sparkle(240, mood, css)}
       <div class="say-bubble big">${esc(spLine[0])}</div>
       ${wornSet() ? `<div class="sp-title">${wornSet().icon} ${wornSet().title}</div>` : ''}
     </div>
-    ${!met ? `<button class="btn glow" style="min-height:84px;font-size:28px" data-act="start" data-arg="daily">Let's read! ✨</button>`
-      : `<div class="more-grid">
-          ${book ? `<button class="btn soft" data-act="nav" data-arg="books">📚 Books</button>` : ''}
-          ${hasGame ? `<button class="btn soft" data-act="start" data-arg="game">🎈 Balloons</button>` : ''}
-          <button class="btn soft" data-act="nav" data-arg="wardrobe">🦄 Dress up</button>
-        </div>`}
-    <button class="btn sky ${met && !mathDoneToday() ? 'glow-sky' : ''}" data-act="start" data-arg="math">${mathDoneToday() ? 'Count again 🔢 ✓' : "Let's count! 🔢"}</button>
+    <div class="play-grid">
+      ${tile('daily', read, '📖', "Let's read!", '')}
+      ${tile('math', counted, '🔢', "Let's count!", 'sky')}
+    </div>
     ${stickerWeek()}
-    ${nav('home')}
   </section>`;
 }
 
@@ -513,7 +518,7 @@ function vBedtime() {
 function graphemeRow(w) { const h = HEART[String(w).toLowerCase()] || []; return `<div class="target">${graphemes(w).map((g, k) => `<div class="g ${g.length > 1 ? 'di' : ''} ${h.includes(k) ? 'heart-g' : ''}"><b>${esc(g)}</b><i></i></div>`).join('')}</div>`; }
 function sessionTop() {
   const n = S.items.length; const pct = Math.round(((S.i + (cur().done ? 1 : 0)) / n) * 100);
-  return `<div class="row"><button class="icon-btn" data-act="quit" aria-label="Stop">${ICON.close}</button><div class="bar"><i style="width:${pct}%"></i></div><div class="treats" data-act="treatTap" aria-label="${S.treats || 0} treats">${S.kind === 'math' ? '⭐' : '🍓'} ${S.treats || 0}</div></div>`;
+  return `<div class="row"><button class="icon-btn" data-act="quit" aria-label="Stop">${ICON.close}</button><div class="bar"><i style="width:${pct}%"></i></div><div class="treats" data-act="treatTap" aria-label="${S.treats || 0} treats">${S.kind === 'math' || S.kind === 'mcheck' ? '⭐' : '🍓'} ${S.treats || 0}</div></div>`;
 }
 function vSession() {
   const it = cur();
@@ -782,6 +787,7 @@ function vParent() {
   return `<section class="screen" style="max-width:520px">
     <div class="row"><button class="icon-btn" data-act="nav" data-arg="home" aria-label="Back">${ICON.back}</button><div class="grow"><div class="cap">For grown-ups</div><h1 class="h1">${esc(state.name)}'s reading</h1></div></div>
     ${vLearning()}
+    ${checkParentLine()}
     ${vNumParent()}
     ${vMathParent()}
     <div class="card"><div class="h2" style="font-size:17px">Cloud save</div>
@@ -806,7 +812,7 @@ function vParent() {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn soft" style="font-size:15px;min-height:50px" data-act="copySummary">Copy summary</button><button class="btn soft" style="font-size:15px;min-height:50px" data-act="export">Export data</button></div></div>
     <div class="card"><div class="h2" style="font-size:17px">Setup</div>
       <div class="list-row"><div class="grow small">Re-run the placement check</div><button class="btn ghost" style="width:auto" data-act="placement">Run</button></div>
-      <div class="tiny muted">Mel Reads v0.9 · Read and count with Sparkle</div></div>
+      <div class="tiny muted">Mel Reads v0.11 · Read and count with Sparkle</div></div>
   </section>`;
 }
 function summaryText() {
