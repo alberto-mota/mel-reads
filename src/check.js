@@ -39,14 +39,15 @@ function buildCheck() {
 }
 /* Called after every answer in the check. Ends the family once it's passed or missed, then queues the next one. */
 function checkAnswer(it, ok, n, rect) {
-  it.done = true; it.msg = 'check'; it.ok = ok; CK.n++;
+  it.done = true; it.msg = 'check'; it.ok = ok; it.said = n; CK.n++;
   const ms = Math.max(0, Date.now() - (it.t0 || Date.now()));
   CK.seen.push({ track: CK.track, stage: CK.stage, k: it.k || it.f, ok, n, ms });
   if (ok) { CK.right++; S.right++; S.treats = (S.treats || 0) + 1; chime(); haptic('success'); }
   else { CK.miss++; tone([392, 440], 0.09); haptic('light'); }
   S.total++;
-  const line = ok ? NUM_LINES.praise[rnd(NUM_LINES.praise.length)] : MATH_LINES.check.next;
-  S.bubble = line;
+  // Clear right or wrong, then straight on: a miss shows the right answer but gets no hints or second try.
+  const lines = ok ? [NUM_LINES.praise[rnd(NUM_LINES.praise.length)]] : [MATH_LINES.check.miss, String(it.answer)];
+  S.bubble = ok ? lines[0] : `${MATH_LINES.check.miss} ${it.answer}.`;
     const pass = CK.right >= CHECK_PASS, fail = CK.miss >= CHECK_FAIL;
   if (pass || fail || !S.items.slice(S.i + 1).length) {
     CK.res[CK.track].push({ stage: CK.stage, pass: pass && !fail });
@@ -59,7 +60,7 @@ function checkAnswer(it, ok, n, rect) {
     if (next && CK.n < CHECK_MAX) { CK.track = next[0]; CK.stage = next[1]; CK.right = 0; CK.miss = 0; checkProbes(...next).forEach(x => S.items.push(x)); }
   }
   render(); if (ok && rect) burst(rect, 10);
-  sparkleSays([line]);
+  sparkleSays(lines);
 }
 
 /* Turns the answers into a starting point: passed families are seeded as learned, misses as "teach first". */
@@ -87,7 +88,7 @@ function checkEnd() {
 }
 /* The answer card after each check question: kind words either way, no star for a miss, then Next. */
 function checkFoot(it) {
-  return `<div class="sheet-space"></div><div class="sheet ok check"><div class="msg">${sparkle(64, it.ok ? 'cheer' : 'happy', 'mini')}<div class="grow">${esc(S.bubble || '')}</div>${it.ok ? '<div class="star-pop">⭐</div>' : ''}</div><button class="btn ok" data-act="next">Next</button></div>`;
+  return `<div class="sheet-space"></div><div class="sheet ${it.ok ? 'ok' : 'bad'} check"><div class="msg">${sparkle(64, it.ok ? 'cheer' : 'think', 'mini')}<div class="grow">${it.ok ? '✓ ' : '✗ '}${esc(S.bubble || '')}${!it.ok && it.said !== undefined && !isNaN(it.said) ? `<div class="pad-tried"><s>${esc(String(it.said))}</s></div>` : ''}</div>${it.ok ? '<div class="star-pop">⭐</div>' : ''}</div><button class="btn ok" data-act="next">Next</button></div>`;
 }
 /* For grown-ups: where the check put her, and a button to run it again. */
 function checkParentLine() {

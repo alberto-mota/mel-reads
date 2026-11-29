@@ -35,7 +35,7 @@ const MATH_LINES = {
   combo: { 3: 'Three in a row!', 5: 'Five in a row! Wow!', 8: 'Eight in a row! Unicorn magic!', 12: 'Twelve in a row! Amazing!' },
   newKind: 'Ooh, a new kind of number fact!',
   feed: 'You caught so many stars for me!',
-  check: { intro: "Let's see what you know! Try your best. It's fine if you don't know some.", next: 'Thank you! Here comes the next one.' },
+  check: { intro: "Let's see what you know! Try your best. It's fine if you don't know some.", next: 'Thank you! Here comes the next one.', miss: 'Not quite! The answer is' },
 };
 
 /* Everything Count with Sparkle says, for the voice recorder (tools/voice). Keep in step with the say() calls below. */
