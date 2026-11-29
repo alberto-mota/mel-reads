@@ -127,7 +127,7 @@ function mathRight(it, rect) {
   const lines = [praise(), `${it.a} ${MATH_LINES.plus} ${it.b} is ${it.answer}!`];
   if (counts && MATH_LINES.combo[S.combo]) lines.push(MATH_LINES.combo[S.combo]);
   S.bubble = lines[0];
-  save(); render(); if (rect) burst(rect, 14);
+  save(); render(); padWin(); if (rect) burst(rect, 14);
   sparkleSays(lines);
 }
 function mathMiss(it, n) {
@@ -151,7 +151,7 @@ function mathMiss(it, n) {
   if (it.tries === 1 && !it.dots) { lines = [MATH_LINES.cue]; S.bubble = MATH_LINES.cue; }
   else if (it.tries <= 2 && !it.dots) { it.dots = true; lines = [MATH_LINES.count]; S.bubble = MATH_LINES.count; }
   else { it.dots = true; it.reveal = true; lines = [`${it.a} ${MATH_LINES.plus} ${it.b} is ${it.answer}.`]; S.bubble = `${it.a} + ${it.b} = ${it.answer}`; }
-  render();
+  render(); padOops(n);
   sparkleSays(lines);
 }
 /* After a miss, a DIFFERENT fact of the same kind comes back near the end of today's practice, without dots,

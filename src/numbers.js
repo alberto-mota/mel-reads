@@ -164,7 +164,7 @@ function numRight(it, rect) {
   const p = NUM_LINES.praise[rnd(NUM_LINES.praise.length)];
   const lines = [p, ...numExplain(it)];
   S.bubble = p;
-  save(); render(); if (rect) burst(rect, 16);
+  save(); render(); padWin(); if (rect) burst(rect, 16);
   sparkleSays(lines);
 }
 function numExplain(it) {
@@ -206,7 +206,7 @@ function numMiss(it, n) {
     lines = it.skill === 'more' ? [NUM_LINES.tensFirst, sayMore(it.a, it.b)] : numExplain(it).length > 1 ? [NUM_LINES.countTogether, ...numExplain(it)] : numExplain(it);
     S.bubble = it.skill === 'more' ? NUM_LINES.tensFirst : numExplain(it).join(', ');
   }
-  render(); sparkleSays(lines);
+  render(); padOops(n); sparkleSays(lines);
 }
 /* The neighbouring number in the same family (or another pair, for "which is more"), so she uses the idea again. */
 function numRequeue(it) {
@@ -303,7 +303,7 @@ function vNumItem(it, sp) {
     case 'make': {
       const v = it.tens * 10 + it.ones;
       card = `<div class="nmake-target">${it.n}</div><div class="njar">${v ? numPic(v) : `<div class="tiny muted">${esc(NUM_LINES.build)}</div>`}</div><div class="nval">${it.tens} ten${it.tens === 1 ? '' : 's'} · ${it.ones} one${it.ones === 1 ? '' : 's'}</div>`;
-      below = it.done ? '' : `<div class="nbuild"><button class="opt nb-ten" data-act="numBuild" data-arg="ten">${tenFrame(10, 'ten mini')}<span>+ ten</span></button><button class="opt nb-one" data-act="numBuild" data-arg="one"><span class="one-dot"></span><span>+ one</span></button><button class="opt nb-undo" data-act="numBuild" data-arg="undo" aria-label="Take one away">↩</button></div>
+      below = it.done ? '' : `${missBanner(it)}<div class="nbuild"><button class="opt nb-ten" data-act="numBuild" data-arg="ten">${tenFrame(10, 'ten mini')}<span>+ ten</span></button><button class="opt nb-one" data-act="numBuild" data-arg="one"><span class="one-dot"></span><span>+ one</span></button><button class="opt nb-undo" data-act="numBuild" data-arg="undo" aria-label="Take one away">↩</button></div>
         <button class="btn ok ${nudge ? 'nudge' : ''}" data-act="numDone" ${v ? '' : 'disabled'}>Done ✓</button>`;
       if (it.show && !it.done) below = `<div class="nhint">${numPic(it.n)}${it.reveal ? `<div class="eq small center">${esc(say10(it.n))}</div>` : ''}</div>` + below;
       break;

@@ -1,5 +1,7 @@
 # Mel Reads
 
+> Design principles: see [DESIGN.md](DESIGN.md). Every change Mel can see must follow them.
+
 A short daily reading game for Mel (age 6), with Sparkle the unicorn. Plain HTML and JavaScript, installed on the phone as a home-screen app. No build step.
 
 - **Live app:** https://mel-reads.vercel.app (Vercel project `mel-reads`)
