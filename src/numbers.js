@@ -145,6 +145,7 @@ function numTouch(k) {
   return x;
 }
 function numRight(it, rect) {
+  if (it.check) return checkAnswer(it, true, it.answer, rect);
   const t = today(); it.done = true; chime(); haptic('success');
   const counts = it.first && !it.helped && !it.retry;
   if (it.first && !it.retry) logAnswer(Object.assign({}, it, { w: it.k, type: 'num' }), true);
@@ -173,6 +174,7 @@ function numExplain(it) {
   return [say10(it.n)];
 }
 function numMiss(it, n) {
+  if (it.check) return checkAnswer(it, false, n);
   const t = today();
   if (it.first) {
     if (!it.retry) {
@@ -280,7 +282,7 @@ function numLine(from, to, hi, shown) {
 function vNumItem(it, sp) {
   const nudge = !it.done && (it.reveal || it.tries >= 3);
   const optClass = v => it.done && v === it.answer ? 'right' : it.wrong.includes(v) ? 'wrong' : nudge && v === it.answer ? 'nudge' : '';
-  const help = !it.show && !it.done && it.skill !== 'make' ? `<button class="speak help-dots" data-act="numHelp" aria-label="Help me">💡 <span class="mini-dots"><i></i><i></i><i></i></span></button>` : '';
+  const help = !it.show && !it.done && !it.check && it.skill !== 'make' ? `<button class="speak help-dots" data-act="numHelp" aria-label="Help me">💡 <span class="mini-dots"><i></i><i></i><i></i></span></button>` : '';
   const dec = n => Math.floor(Math.min(n, 49) / 10) * 10;
   let card = '', below = '';
   switch (it.skill) {
@@ -310,7 +312,8 @@ function vNumItem(it, sp) {
   const combo = (S.combo || 0) >= 3 ? `<div class="combo pop">🔥 ${S.combo} in a row!</div>` : '';
   const body = `${sp}${combo}<div class="card math-card num-card">${card}</div>${below}${help}`;
   let foot = '';
-  if (it.msg === 'ok') foot = `<div class="sheet-space"></div><div class="sheet ok"><div class="msg">${sparkle(64, 'cheer', 'mini')}<div class="grow">${esc(S.bubble || 'Yes!')}<div class="eq small">${esc(numExplain(it).length === 1 ? numExplain(it)[0] : numExplain(it).join(', '))}</div></div><div class="star-pop">⭐</div></div><button class="btn ok" data-act="next">${S.i === S.items.length - 1 ? 'Finish' : 'Next'}</button></div>`;
+  if (it.msg === 'check') foot = checkFoot(it);
+  else if (it.msg === 'ok') foot = `<div class="sheet-space"></div><div class="sheet ok"><div class="msg">${sparkle(64, 'cheer', 'mini')}<div class="grow">${esc(S.bubble || 'Yes!')}<div class="eq small">${esc(numExplain(it).length === 1 ? numExplain(it)[0] : numExplain(it).join(', '))}</div></div><div class="star-pop">⭐</div></div><button class="btn ok" data-act="next">${S.i === S.items.length - 1 ? 'Finish' : 'Next'}</button></div>`;
   return { body, foot };
 }
 function vNumIntro(it, sp) {

@@ -35,6 +35,7 @@ const MATH_LINES = {
   combo: { 3: 'Three in a row!', 5: 'Five in a row! Wow!', 8: 'Eight in a row! Unicorn magic!', 12: 'Twelve in a row! Amazing!' },
   newKind: 'Ooh, a new kind of number fact!',
   feed: 'You caught so many stars for me!',
+  check: { intro: "Let's see what you know! Try your best. It's fine if you don't know some.", next: 'Thank you! Here comes the next one.' },
 };
 
 /* Everything Count with Sparkle says, for the voice recorder (tools/voice). Keep in step with the say() calls below. */
@@ -102,6 +103,7 @@ function mathAnswer(v, el) {
   if (n === it.answer) mathRight(it, r); else mathMiss(it, n);
 }
 function mathRight(it, rect) {
+  if (it.check) return checkAnswer(it, true, it.answer, rect);
   const t = today(); const m = mathState(); it.done = true; chime(); haptic('success');
   const ms = Math.max(0, Date.now() - (it.t0 || Date.now()));
   const fast = it.first && !it.helped && ms < MATH_FAST;
@@ -129,6 +131,7 @@ function mathRight(it, rect) {
   sparkleSays(lines);
 }
 function mathMiss(it, n) {
+  if (it.check) return checkAnswer(it, false, n);
   const t = today(); const m = mathState();
   if (it.first) {
     if (!it.retry) logAnswer(Object.assign({}, it, { w: it.f, type: 'math' }), false);
@@ -187,8 +190,9 @@ function vMathItem(it, sp) {
   let foot = '';
   const body = `${sp}${combo}<div class="card math-card">${mathEq(it, it.done)}${it.dots ? mathDots(it) : ''}${padTried(it)}${it.reveal && !it.done ? `<div class="eq small center reveal">${it.a} + ${it.b} = ${it.answer}</div>` : ''}</div>
     ${it.done ? '' : padView(it)}
-    ${!it.dots && !it.done ? `<button class="speak help-dots" data-act="mathHelp" aria-label="Show me the dots">💡 <span class="mini-dots"><i></i><i></i><i></i></span></button>` : ''}`;
-  if (it.msg === 'ok') foot = `<div class="sheet-space"></div><div class="sheet ok"><div class="msg">${sparkle(64, 'cheer', 'mini')}<div class="grow">${esc(S.bubble || 'Sparkly!')}<div class="eq small">${it.a} + ${it.b} = ${it.answer}</div></div><div class="star-pop">⭐</div></div><button class="btn ok" data-act="next">${S.i === S.items.length - 1 ? 'Finish' : 'Next'}</button></div>`;
+    ${!it.dots && !it.done && !it.check ? `<button class="speak help-dots" data-act="mathHelp" aria-label="Show me the dots">💡 <span class="mini-dots"><i></i><i></i><i></i></span></button>` : ''}`;
+  if (it.msg === 'check') foot = checkFoot(it);
+  else if (it.msg === 'ok') foot = `<div class="sheet-space"></div><div class="sheet ok"><div class="msg">${sparkle(64, 'cheer', 'mini')}<div class="grow">${esc(S.bubble || 'Sparkly!')}<div class="eq small">${it.a} + ${it.b} = ${it.answer}</div></div><div class="star-pop">⭐</div></div><button class="btn ok" data-act="next">${S.i === S.items.length - 1 ? 'Finish' : 'Next'}</button></div>`;
   return { body, foot };
 }
 function vMathIntro(it, sp) {
